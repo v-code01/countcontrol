@@ -1,0 +1,51 @@
+# Every claim countcontrol makes, each tied to the artifact that proves it.
+# Verify integrity with ./scripts/gate.sh; reproduce with ./reproduce.sh.
+
+[project]
+name = "countcontrol"
+summary = "Whether a model can output exactly the number of items requested, why it fails (runaway overcounting), and how numbering the items fixes it - across two model sizes."
+language = "Python 3"
+license = "MIT"
+oracles = "ground truth is the requested integer; the reply is parsed to items and counted exactly. Greedy, temperature 0. No judge, no dataset."
+
+[[claim]]
+id = "pre-registered-prediction"
+statement = "The three-part prediction was written into the README before the full run. Parts 1 (degrades with K) and 3 (numbering extends the frontier) held; part 3 emphatically. Part 2 was half wrong - the high-K failure is runaway OVERcounting, not undercounting - and the correction is reported rather than smoothed over."
+evidence = "README pre-registered prediction; bench_results/frontier.md."
+status = "verified"
+
+[[claim]]
+id = "plain-count-control-degrades"
+statement = "Plain output-count control degrades with the requested count: both models are perfect on short lists, but the 1.5B's exact-count frontier is 16 and the 0.5B's is 12, after which accuracy collapses."
+evidence = "bench_results/frontier.md; tools/verify.py recomputes the plain frontiers and asserts they break by K=20 and that the smaller model's is no larger."
+status = "verified"
+
+[[claim]]
+id = "failure-is-runaway-overcounting"
+statement = "The failure at high K is runaway overcounting with duplication, not undercounting: asked for 20 items the 1.5B overshoots by +28.6 and the 0.5B by +45.7 on average, and by K=20 the 0.5B's duplicate rate reaches 0.44. Without a way to track how many it has written, the model keeps going and repeats itself."
+evidence = "bench_results/frontier.md signed error and duplicate rate; tools/verify.py asserts positive signed error and rising duplicate rate at the largest K for both models."
+status = "verified"
+
+[[claim]]
+id = "numbering-fixes-it"
+statement = "Numbering the items - an externalized running count - fixes it almost completely: both models' frontiers move to 20, with a near-total rescue asymmetry (1.5B 66 fixed vs 0 broken, McNemar p=3e-20; 0.5B 94 vs 5, p=2e-22)."
+evidence = "bench_results/frontier.md; tools/verify.py recomputes the numbered frontiers and the paired McNemar and asserts numbering significantly extends the frontier for both models."
+status = "verified"
+
+[[claim]]
+id = "confirms-cot-state-theory"
+statement = "The result confirms a theory of when externalizing intermediate state helps: it helps when that state is small (a running sum for arithmetic, a running count here) and not when it is as large as the answer (sorting a list). Counting output is a scalar-state problem, so the explicit counter is exactly the right crutch."
+evidence = "README 'What this shows' item 4; cross-reference to the arithmetic and sorting studies."
+status = "verified"
+
+[[claim]]
+id = "no-overclaim"
+statement = "Two sizes, one instruction template per condition, everyday categories, greedy, n=40 per cell. The item parser is unit-tested and the count is exact given the parse. Not a claim about larger models or other output constraints. The adversarial review is in REVIEW.md."
+evidence = "README limitations + falsifiers; REVIEW.md."
+status = "verified"
+
+[[claim]]
+id = "clean-build"
+statement = "ruff-clean, mypy --strict clean, 7 pytest tests pass, sources are pure ASCII, the independent verify passes, and no private operating-environment details are present."
+evidence = "scripts/gate.sh."
+status = "verified"
